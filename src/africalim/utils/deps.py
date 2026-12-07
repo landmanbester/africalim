@@ -5,7 +5,7 @@ Defines the static-config Pydantic models (:class:`CorpusRepo`,
 that the harness builds once at CLI startup and threads through every
 agent invocation.
 
-Architectural invariants (see ``CLAUDE.md`` and
+Architectural invariants (see ``AGENTS.md`` and
 ``plans/initialise_africalim.md`` §1):
 
 1. Agents access shared infrastructure **only** via
