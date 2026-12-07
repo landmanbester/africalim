@@ -53,3 +53,7 @@ plans/
 # Synthetic corpus fixture extracted at test time from
 # tests/fixtures/mini_corpus.tar.gz (see tests/conftest.py).
 tests/fixtures/mini_corpus/
+
+# Per-developer agent setup. The shared guide is AGENTS.md (+ .agents/).
+CLAUDE.md
+.claude/
