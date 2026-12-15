@@ -1,12 +1,7 @@
 """Harness layer — pydantic-ai model identifier factory.
 
-This module owns resolution of *which* LLM a given agent run will use. It
-does **not** instantiate a ``pydantic_ai.models.Model`` directly; instead
-:func:`build_model` returns the canonical pydantic-ai 1.x identifier
-string ``"<provider>:<model_name>"`` which the caller passes to
-``pydantic_ai.Agent(model=...)``. Pydantic-ai resolves that string lazily
-at first request, which keeps unit tests using
-``pydantic_ai.models.test.TestModel`` independent of real API keys.
+:func:`build_model` resolves the identifier ``"<provider>:<model_name>"``
+that the caller passes to ``pydantic_ai.Agent(model=...)``.
 
 Resolution order (highest precedence first):
 
@@ -44,11 +39,11 @@ class MissingAPIKeyError(RuntimeError):
 PROVIDER_ENV_VARS: dict[str, str] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
-    "google-gla": "GOOGLE_API_KEY",
+    "google": "GOOGLE_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "groq": "GROQ_API_KEY",
     "mistral": "MISTRAL_API_KEY",
-    "cohere": "COHERE_API_KEY",
+    "cohere": "CO_API_KEY",
 }
 
 
@@ -115,7 +110,7 @@ def build_model(
 
     The function does *not* mint a Model instance — it returns the
     canonical ``"provider:model_name"`` string. The agent layer passes
-    that to ``pydantic_ai.Agent(model=...)``, which performs lazy auth.
+    that to ``pydantic_ai.Agent(model=...)``.
 
     Args:
         provider: Explicit pydantic-ai provider id (e.g. ``"anthropic"``).
@@ -140,6 +135,9 @@ def build_model(
         or _from_user_config(user_config, "default_provider")
         or DEFAULT_PROVIDER
     )
+    # Keep existing Gemini configurations working after Pydantic AI 2 removed this alias.
+    if resolved_provider == "google-gla":
+        resolved_provider = "google"
     resolved_model = (
         model_name
         or os.environ.get("AFRICALIM_MODEL")

@@ -28,7 +28,7 @@ Set the env var matching the provider you want to use:
 | OpenRouter  | `OPENROUTER_API_KEY`  |
 | Groq        | `GROQ_API_KEY`        |
 | Mistral     | `MISTRAL_API_KEY`     |
-| Cohere      | `COHERE_API_KEY`      |
+| Cohere      | `CO_API_KEY`          |
 
 Override the default per call:
 

@@ -376,26 +376,24 @@ async def test_cost_populated_for_known_model(deps: HarnessDeps) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# 8. Robustness: usage() raising must not crash the runner
+# 8. Robustness: unavailable usage must not crash the runner
 # --------------------------------------------------------------------------- #
 
 
 @pytest.mark.asyncio
 async def test_usage_failure_yields_none_cost(deps: HarnessDeps, monkeypatch: pytest.MonkeyPatch) -> None:
-    """If ``result.usage()`` blows up, the runner logs ``cost=None`` rather than crashing."""
+    """If reading usage fails, the runner logs ``cost=None``."""
     agent = _build_simple_agent()
+
+    def _broken_usage(self: object) -> None:
+        raise RuntimeError("no usage available")
 
     real_run = agent.run
 
     async def wrapped(*args: object, **kwargs: object) -> object:
         result = await real_run(*args, **kwargs)
-
-        def _broken_usage() -> None:
-            raise RuntimeError("no usage available")
-
-        # ``result.usage`` is a method; replace it on the instance so
-        # the runner's ``_safe_usage_tokens`` falls into its except-arm.
-        result.usage = _broken_usage  # type: ignore[method-assign]
+        # Pydantic AI also reads usage during the run. Fail only when the harness reads it.
+        monkeypatch.setattr(type(result), "usage", property(_broken_usage))
         return result
 
     monkeypatch.setattr(agent, "run", wrapped)

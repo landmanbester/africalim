@@ -19,7 +19,9 @@ dependencies = [
     "hip-cargo~=0.5.0",
     "typer>=0.12.0",
     "pydantic>=2.0",
-    "pydantic-ai>=1.90,<2",
+    "pydantic-ai>=1.90,<3",
+    # These provider extras live on the underlying package in both 1.x and 2.x.
+    "pydantic-ai-slim[cohere,groq,mistral,openrouter]",
     "platformdirs>=4.0",
     "tomli>=2.0; python_version < '3.11'",
     "tomli-w>=1.0",
