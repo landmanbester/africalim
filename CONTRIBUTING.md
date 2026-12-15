@@ -28,9 +28,9 @@ The authoritative scope document is `plans/africalim_technical_spec.md`. The act
 Reviewers check every PR against these:
 
 1. **`cli/X.py` ↔ `core/X.py` ↔ `cabs/X.yml` are 1:1.** Identical filenames; one `@stimela_cab` function per `cli/X.py`; flat `core/`.
-2. **`cli/X.py` round-trips through `cabs/X.yml`.** `tests/test_roundtrip.py` enforces byte-identity. The CLI wrapper body is the canonical container-fallback boilerplate; all custom logic lives in `core/X.py`.
+2. **`cli/X.py` round-trips through `cabs/X.yml`.** `tests/test_roundtrip.py` compares generated cabs with committed YAML, regenerates CLI source byte for byte and checks core parameter names and Typer registration. All custom logic lives in `core/X.py`.
 3. **Shared infrastructure lives in `utils/`**, not in `core/`. The harness layer (consent, deps, logger, models, pricing, retrieval, runner, user_config, corpus_config) is in `utils/`; `core/` is reserved for one-file-per-CLI-command implementations.
-4. **Path-typed CLI params use `File`/`Directory`/`MS`/`URI` `NewType`s + `parser=parse_upath`**, never bare `Path | None`.
+4. **Import path types from `hip_cargo`.** Use `File`, `Directory`, `MS` or `URI` with `parser=parse_upath`.
 5. **Help/info string spacing.** `info=`/`help=` literals must not match `\.[^\s\n]` (period-followed-by-non-space). Avoid `e.g.`, `i.e.`, dotted-key examples in info strings.
 6. **Shared infrastructure is injected via `HarnessDeps`**. Agents never `from africalim.utils...` directly — they receive what they need.
 7. **Interaction logging happens once, in `utils/runner.py`'s `run_agent` wrapper.** Agents do not log directly.
@@ -39,19 +39,18 @@ If your change touches any of these invariants, link to the issue where the devi
 
 ## Adding a new command (or agent)
 
-1. **Write `src/africalim/cli/<name>.py`** matching the canonical shape. Easiest path: copy any existing `cli/X.py`, rename the function, adapt the parameter list, and update the `core.<name>.<name>` lazy-import target. Keep the `--backend` / `--always-pull-images` skip-marked params and the full `preflight_remote_must_exist → core delegate → run_in_container` body untouched.
+1. **Write `src/africalim/cli/<name>.py`** using an existing command as a template. Adapt the parameters, `params` dictionary and lazy core import. Keep `--backend` and `--always-pull-images` marked with `skip=True`. In auto mode the wrapper guards `preflight` and the core import for container fallback. Run the core call in `else` so an import failure during execution propagates without repeating work.
 2. **Write `src/africalim/core/<name>.py`** with the actual implementation. Plain Python; raise exceptions on bad input (Typer's `CliRunner` maps `SystemExit(1)` to `exit_code == 1`). For agents specifically, `core/<name>.py` collects the schemas, system prompt, `build_agent`, and the entry-point function in one flat file — no `core/<name>/` subpackage.
 3. **Wire it into `src/africalim/cli/__init__.py`** with `app.command(name="<name>")(...)` (or under a Typer subgroup if you want subcommand grouping like `africalim config show`).
 4. **Run `uv run hip-cargo generate-cabs --module 'src/africalim/cli/*.py' --output-dir src/africalim/cabs`** (the pre-commit hook also does this on every commit). Inspect `cabs/<name>.yml` for sanity.
-5. **Run `uv run pytest tests/test_roundtrip.py`.** New `cli/X.py` files are auto-discovered and round-tripped; the test must pass byte-identical.
+5. **Run `uv run pytest tests/test_roundtrip.py`.** The tests discover new commands automatically. To regenerate a wrapper after a hip-cargo upgrade, run `uv run hip-cargo generate-function --cab-file src/africalim/cabs/<name>.yml --output-file src/africalim/cli/<name>.py --config-file pyproject.toml`.
 6. **Add tests** under `tests/unit/test_<name>.py`. Agents use `pydantic_ai.models.test.TestModel` (no real API calls in CI).
 
 ## Development setup
 
 ```bash
-uv sync --group dev --group test
+uv sync --locked --group dev --group test
 uv run pre-commit install
-uv run pre-commit install --hook-type commit-msg
 ```
 
 Then iterate with:

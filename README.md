@@ -140,9 +140,8 @@ See `plans/africalim_technical_spec.md` §8 for the full out-of-scope list and `
 ```bash
 git clone https://github.com/landmanbester/africalim
 cd africalim
-uv sync --group dev --group test
+uv sync --locked --group dev --group test
 uv run pre-commit install
-uv run pre-commit install --hook-type commit-msg
 uv run pytest
 ```
 

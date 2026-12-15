@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -41,7 +41,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "gitpython", specifier = ">=3.1" },
-    { name = "hip-cargo", specifier = ">=0.2.1" },
+    { name = "hip-cargo", specifier = "~=0.5.0" },
     { name = "platformdirs", specifier = ">=4.0" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pydantic-ai", specifier = ">=1.90,<2" },
@@ -1407,21 +1407,20 @@ wheels = [
 
 [[package]]
 name = "hip-cargo"
-version = "0.2.1"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fsspec" },
     { name = "libcst" },
+    { name = "packaging" },
     { name = "pyyaml" },
     { name = "ruff" },
-    { name = "tomli", marker = "python_full_version < '3.11'" },
     { name = "typer" },
-    { name = "typing-extensions" },
     { name = "universal-pathlib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/aa/23/bd3aab52315a62184bcaa1a0c3e58eb02ab2e1029d7ae026a7cd1801c23a/hip_cargo-0.2.1.tar.gz", hash = "sha256:15d1a423c068d13607c9b0b0477845cd74ee357cc5f5b0294654b78debfa8928", size = 82034, upload-time = "2026-05-11T16:44:51.425Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/ae/5f841c4894acec9a12e80eaeb498aa443ce5160c52fcb1d5157c98722b90/hip_cargo-0.5.0.tar.gz", hash = "sha256:a441fcc528003082f7b74864623b8efbc2dd8827bb20a1c325eb253936b7c247", size = 117293, upload-time = "2026-12-02T16:23:41.56Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/c7/1303596637946a6800ad256eb7519232b807d5bc4a62b85082fbe92deeb8/hip_cargo-0.2.1-py3-none-any.whl", hash = "sha256:db16e33dbeb13db1886543e377c88187861697dcc1136d7cf2cad7ad1c67f782", size = 93873, upload-time = "2026-05-11T16:44:49.236Z" },
+    { url = "https://files.pythonhosted.org/packages/87/f4/d645aae087da1abc8206a175abc6dbfce876fe297a4b05cdf787ee950795/hip_cargo-0.5.0-py3-none-any.whl", hash = "sha256:5b7e3c08987bde6b11f245b869070c1d508739555d6d98ff9c3f8b7b36d64e99", size = 126561, upload-time = "2026-12-02T16:23:40.402Z" },
 ]
 
 [[package]]

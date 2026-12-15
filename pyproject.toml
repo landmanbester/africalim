@@ -16,7 +16,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "hip-cargo>=0.2.1",
+    "hip-cargo~=0.5.0",
     "typer>=0.12.0",
     "pydantic>=2.0",
     "pydantic-ai>=1.90,<2",
@@ -43,7 +43,7 @@ africalim = "africalim.cli:app"
 [build-system]
 # NOTE: This uv_build constraint is intentionally aligned with hip-cargo's own pyproject.toml.
 # If you bump uv_build in hip-cargo, update this template constraint to match.
-requires = ["uv_build>=0.8.3,<0.12.0"]
+requires = ["uv_build>=0.8.3,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
