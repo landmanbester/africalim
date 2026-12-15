@@ -15,6 +15,11 @@ def export(
             parser=parse_upath,
             help="JSONL output file (stdout if omitted).",
         ),
+        StimelaMeta(
+            path_policies={
+                "write_parent": True,
+            },
+        ),
     ] = None,
     consent: Annotated[
         str,

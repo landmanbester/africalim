@@ -8,12 +8,18 @@ from ``tests/fixtures/mini_corpus.tar.gz`` exactly once per session.
 from __future__ import annotations
 
 import shutil
+import sys
 import tarfile
 from pathlib import Path
 
 import pytest
 
 from tests.fixtures import MINI_CORPUS_TARBALL
+
+# Native implementations require the full extra. Keep CLI help, packaging,
+# dispatch and round-trip tests running on the lightweight Python 3.10 job.
+if sys.version_info < (3, 11):
+    collect_ignore = ["unit", "cli/test_config.py", "cli/test_export.py"]
 
 
 @pytest.fixture(scope="session")

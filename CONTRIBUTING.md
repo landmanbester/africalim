@@ -48,8 +48,10 @@ If your change touches any of these invariants, link to the issue where the devi
 
 ## Development setup
 
+Use Python 3.11+ for native development. The dev group includes the test group, which requests `africalim[full]`. Keep every native requirement in that extra and mark each with `python_version >= '3.11'`. Python 3.10 runs only the lightweight install, CLI, container dispatch and round-trip tests.
+
 ```bash
-uv sync --locked --group dev --group test
+uv sync --locked --extra full --python 3.11
 uv run pre-commit install
 ```
 

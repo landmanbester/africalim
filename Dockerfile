@@ -29,18 +29,16 @@ WORKDIR /app
 
 COPY --from=uv /uv /usr/local/bin/uv
 
-# Install the same base dependencies as CI, including the locked hip-cargo.
+# Install the same native dependencies as CI, including the locked hip-cargo.
 COPY pyproject.toml uv.lock ./
-RUN uv export --locked --no-dev --no-emit-project --no-header -o /tmp/requirements.txt \
+RUN uv export --locked --extra full --no-dev --no-emit-project --no-header -o /tmp/requirements.txt \
     && uv pip install --system --no-cache -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 
 COPY README.md LICENSE ./
 COPY src/ src/
 
-# Install africalim. The base install pulls in everything janskie needs at
-# runtime; there is no `[full]` extra in v0.1.0.
+# Runtime dependencies were installed from the full extra above.
 RUN uv pip install --system --no-cache --no-deps .
 
-# Make CLI available
 CMD ["africalim", "--help"]
