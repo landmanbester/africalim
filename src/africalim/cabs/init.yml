@@ -1,0 +1,25 @@
+cabs:
+  init:
+    flavour: python
+    command: africalim.core.init.init
+    name: init
+    info:
+      Create a Stokes I reduction project in the current directory.
+    image: ghcr.io/landmanbester/africalim:latest
+    inputs:
+      project-id:
+        info:
+          Project identifier, distinct from observing block IDs.
+        required: true
+        policies:
+          positional: true
+      pol:
+        info:
+          Reserve polarisation processing for a future profile.
+        dtype: bool
+        default: false
+      github-user:
+        info:
+          Optional owner for the project image on GHCR.
+        dtype: Optional[str]
+    outputs: {}

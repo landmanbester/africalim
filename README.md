@@ -1,12 +1,26 @@
 # africalim
 
-> Open-source agentic harness for radio-interferometry tooling.
+> Project scaffolding and assistance for radio interferometry.
 
-africalim is a small, focused CLI that runs LLM-powered agents over a configurable corpus of radio-interferometry repositories. The first release ships exactly one agent — **janskie** — a general-purpose Q&A bot that answers questions about radio-imaging tooling and cites the source files it pulled from.
+## Start a Stokes I reduction
 
-You bring your own API key (Anthropic, OpenAI, Gemini, OpenRouter, Groq — any provider that pydantic-ai supports). africalim never reads keys from disk; only from environment variables.
+With Python 3.11+ and the full package installed, project creation works offline without an API key. A lightweight install uses the africalim container, which must already be available for offline use.
 
-## Quickstart
+```bash
+pip install 'africalim[full]'
+africalim init --project-id 123 --no-pol
+cd project-123
+uv sync --locked --extra full
+cp site.example.yml site.yml
+```
+
+Enter the observing blocks and field roles in `project.yml`. Each block has its own ID, independent of the project ID. Review the example calibration, flagging and imaging settings in `recipes/` and worker paths in `site.yml`. Follow the generated README, then run `uv run project-123 prepare` to produce a self-contained attempt for Stimela prevalidation. Preparation does no reduction work. The separate controller environment and worker tools are described in the project README.
+
+The project includes a hip-cargo package, Dockerfile, generated cab, tests, CI, wiki and product manifest. The image defaults to `localhost/project-123:latest`. Use `--github-user OWNER` to target GHCR instead. Creation never publishes an image, initialises Git, overwrites an existing directory or copies an observation. Leading zeroes in IDs are preserved. A polcal scan is optional for Stokes I. The `--pol` recipe is reserved.
+
+## Ask Janskie
+
+Janskie answers questions about radio-imaging tooling and cites files from your configured repositories. Only the agent needs a provider key.
 
 For native execution, use Python 3.11 or newer and install the `full` extra.
 
@@ -126,6 +140,7 @@ africalim config set --key consent.status --value opt_out
 ## CLI reference
 
 ```
+africalim init --project-id 123 --no-pol
 africalim janskie --question "<question>"
 africalim config show              # print the user config
 africalim config set --key <key> --value <value>
@@ -135,6 +150,7 @@ africalim export [...]             # dump logged interactions as JSONL
 
 ## What's in scope for v0.1.0
 
+- Stokes I project scaffolding and Stimela recipe preparation
 - janskie (Q&A agent with citations)
 - BYO-API-key model resolution
 - Local SQLite interaction log + opt-in upload flag

@@ -1,0 +1,7 @@
+# Minimal first pass. Review data-dependent masks separately.
+strategies:
+  - name: invalid
+    task: flag_nans_zeros
+    kwargs: {}
+  - name: combine_with_input_flags
+    task: combine_with_input_flags

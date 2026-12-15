@@ -1,0 +1,4 @@
+# Cab discovery only. Scientific runtimes live in their own worker environments.
+stimela==2.1.4
+cult-cargo @ git+https://github.com/caracal-pipeline/cult-cargo.git@4258478fa5f592200b50b5822ff6034960aa46ff
+pfb-imaging @ git+https://github.com/ratt-ru/pfb-imaging.git@6d89e5a8b224a8e131e12eff763a3a71769b1b16

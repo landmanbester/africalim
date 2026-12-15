@@ -1,0 +1,17 @@
+# prepare supplies the reviewed block and worker inputs and expands the six stages.
+name: reduction
+info: Stokes I calibration, imaging and one self-calibration round
+inputs:
+  target-deconv-niter:
+    dtype: int
+    default: 15
+    info: Additional iterations for one deconvolution. Never resume an archived DataTree in place.
+  channels-per-image:
+    dtype: int
+    default: 128
+  field-of-view:
+    dtype: float
+    default: 1.8
+  flag-config:
+    dtype: File
+    default: ${self:dirname}/flagging/calibrator.yml

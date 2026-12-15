@@ -33,6 +33,7 @@ def test_install_modes() -> None:
 @pytest.mark.parametrize(
     "args",
     [
+        ["init", "--project-id", "123", "--no-pol"],
         ["config", "path"],
         ["config", "show"],
         ["config", "set", "--key", "model.default_model", "--value", "test"],

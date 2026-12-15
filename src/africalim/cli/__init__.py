@@ -16,6 +16,10 @@ def callback() -> None:
 
 
 # Register subcommands below. Imports go here (bottom) to avoid circular imports.
+from africalim.cli.init import init  # noqa: E402
+
+app.command(name="init")(init)
+
 from africalim.cli.janskie import janskie  # noqa: E402
 
 app.command(name="janskie")(janskie)
