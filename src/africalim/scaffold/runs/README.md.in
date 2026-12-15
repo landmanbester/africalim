@@ -1,0 +1,5 @@
+# Attempts
+
+Prepare once per block and attempt. Keep the resolved recipe, small evidence files,
+logs or links, software revisions and product digests together. Store measurement
+sets, gain tables and images on the worker. Never edit a completed attempt.

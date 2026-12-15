@@ -1,0 +1,11 @@
+# Copy to site.yml for one block and a fresh attempt. Use absolute worker paths.
+block-id: null
+attempt: null
+raw-ms: null
+workdir: null
+qc-venv: null
+pfb-venv: null
+primary-model: null    # reviewed QuartiCal sky model (.lsm.html)
+secondary-model: null  # on the same flux scale
+# Set only after reviewing the site, field roles, flagging and calibration settings.
+reviewed: false

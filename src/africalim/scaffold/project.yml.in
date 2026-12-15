@@ -1,0 +1,14 @@
+project-id: '<PROJECT_ID>'
+profile: stokes-i
+template-revision: 1
+# Add one mapping per observation. Quote identifiers to preserve leading zeros.
+blocks:
+  - id: null
+    instrument: null
+    band: null
+    ref-ant: null
+    fields:
+      primary: null
+      secondary: null
+      target: null
+      polcal: null  # optional split and flag backup only

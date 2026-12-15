@@ -1,0 +1,31 @@
+# Review assumptions before use. The primary model must be on an absolute flux scale.
+flag-primary:
+  cab: tricolour
+  backend: {select: singularity}
+  params:
+    ms: '{recipe.msdir}/primary.ms'
+    config: =recipe.flag-config
+    data-column: DATA
+    flagging-strategy: total_power
+
+1gc-primary:
+  cab: quartical
+  params:
+    input_ms.path: '{recipe.msdir}/primary.ms'
+    input_ms.data_column: DATA
+    input_ms.sigma_column: SIGMA_SPECTRUM
+    input_ms.group_by: [FIELD_ID, DATA_DESC_ID]
+    input_model.recipe: =recipe.primary-model
+    solver.reference_antenna: =recipe.ref-ant
+    solver.terms: [B]
+    solver.iter_recipe: [50]
+    B.type: diag_complex
+    B.time_interval: '0'
+    B.freq_interval: '1'
+    B.respect_scan_boundaries: false
+    solver.propagate_flags: false
+    mad_flags.enable: false
+    output.flags: false
+    output.overwrite: false
+    output.gain_directory: '{recipe.qcdir}/primary.qc'
+    output.log_directory: '{recipe.qcdir}/logs_primary'

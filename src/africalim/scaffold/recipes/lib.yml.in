@@ -1,0 +1,16 @@
+# Cab definitions come from the pinned controller environment.
+_include:
+  - (cultcargo)casa/split.yml
+  - (cultcargo)casa/flag.yml
+  - (cultcargo)tricolour.yml
+  - (cultcargo)quartical.yml
+  - (pfb_imaging.cabs)imager.yml
+  - (pfb_imaging.cabs)deconv.yml
+  - (pfb_imaging.cabs)restore.yml
+  - (pfb_imaging.cabs)degrid.yml
+
+opts:
+  log:
+    dir: logs/log-{config.run.datetime}
+    name: log-{info.fqname}
+    nest: 2

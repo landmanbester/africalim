@@ -1,0 +1,49 @@
+# Only proceed after inspecting the first image and its component model.
+degrid-target:
+  cab: degrid
+  params:
+    ms: ['{recipe.msdir}/target.ms']
+    output-filename: '{recipe.imgdir}/target_1GC'
+    mds: '{recipe.imgdir}/target_1GC_I_main.mds'
+    model-column: MODEL_1GC
+    product: I
+    accumulate: false
+    log-directory: '{recipe.imgdir}/logs_degrid_1GC'
+backup-target-flags:
+  cab: casa.flagman.save
+  backend: {select: singularity}
+  params:
+    ms: '{recipe.msdir}/target.ms'
+    versionname: before_sc1
+selfcal-target:
+  cab: quartical
+  params:
+    input_ms.path: '{recipe.msdir}/target.ms'
+    input_ms.data_column: DATA
+    input_ms.sigma_column: SIGMA_SPECTRUM
+    input_ms.group_by: [FIELD_ID, DATA_DESC_ID, SCAN_NUMBER]
+    input_model.recipe: MODEL_1GC
+    solver.reference_antenna: =recipe.ref-ant
+    solver.terms: [P, G, B]
+    solver.iter_recipe: [50, 0, 0]
+    P.type: phase
+    P.time_interval: '1'
+    P.freq_interval: '0'
+    G.type: diag_complex
+    G.time_interval: '1'
+    G.freq_interval: '0'
+    G.respect_scan_boundaries: false
+    G.load_from: '{recipe.qcdir}/secondary.qc/G'
+    B.type: diag_complex
+    B.time_interval: '0'
+    B.freq_interval: '1'
+    B.respect_scan_boundaries: false
+    B.load_from: '{recipe.qcdir}/primary.qc/B'
+    solver.propagate_flags: false
+    mad_flags.enable: false
+    output.flags: false
+    output.overwrite: false
+    output.products: [corrected_data, corrected_weight]
+    output.columns: [CORRECTED_DATA_SC1, WEIGHT_SPECTRUM_SC1]
+    output.gain_directory: '{recipe.qcdir}/selfcal.qc'
+    output.log_directory: '{recipe.qcdir}/logs_selfcal'

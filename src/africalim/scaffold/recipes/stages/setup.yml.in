@@ -1,0 +1,16 @@
+# Expanded once per selected role, including polcal only if supplied.
+split:
+  cab: casa.split
+  backend: {select: singularity}
+  params:
+    ms: =recipe.raw-ms
+    field: =recipe.ROLE
+    datacolumn: data
+    output-ms: '{recipe.msdir}/ROLE.ms'
+flag-save:
+  cab: casa.flagman.save
+  backend: {select: singularity}
+  params:
+    ms: '{recipe.msdir}/ROLE.ms'
+    versionname: as_split
+    comment: Initial split before any writes to FLAG

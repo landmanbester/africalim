@@ -1,0 +1,29 @@
+# Transfer only. Interpolate secondary gains and retain the split weights.
+1gc-target-transfer:
+  cab: quartical
+  params:
+    input_ms.path: '{recipe.msdir}/target.ms'
+    input_ms.data_column: DATA
+    input_ms.sigma_column: SIGMA_SPECTRUM
+    input_ms.group_by: [FIELD_ID, DATA_DESC_ID, SCAN_NUMBER]
+    solver.reference_antenna: =recipe.ref-ant
+    solver.terms: [G, B]
+    solver.iter_recipe: [0, 0]
+    G.type: diag_complex
+    G.time_interval: '1'
+    G.freq_interval: '0'
+    G.respect_scan_boundaries: false
+    G.load_from: '{recipe.qcdir}/secondary.qc/G'
+    B.type: diag_complex
+    B.time_interval: '0'
+    B.freq_interval: '1'
+    B.respect_scan_boundaries: false
+    B.load_from: '{recipe.qcdir}/primary.qc/B'
+    solver.propagate_flags: false
+    mad_flags.enable: false
+    output.flags: false
+    output.overwrite: false
+    output.products: [corrected_data, corrected_weight]
+    output.columns: [CORRECTED_DATA_1GC, WEIGHT_SPECTRUM_1GC]
+    output.gain_directory: '{recipe.qcdir}/transfer.qc'
+    output.log_directory: '{recipe.qcdir}/logs_transfer'

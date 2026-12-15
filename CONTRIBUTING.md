@@ -63,6 +63,12 @@ uv run ruff check src tests
 uv run ruff format src tests
 ```
 
+## Maintaining the scaffold
+
+`src/africalim/utils/scaffold.py` uses the templates from the installed hip-cargo release and overlays the files ending in `.in` under `src/africalim/scaffold/`. The generated project uses the hip-cargo preflight and CLI/cab round trips. Keep its editable project inputs separate from worker settings and observation data.
+
+If you change the project dependencies, generate a disposable project with ID `123`, run `uv lock` inside it and copy its lock back to `src/africalim/scaffold/uv.lock.in`, replacing the local package name `project-123` with `<PROJECT_NAME>`. Verify a second ID using `uv sync --locked --extra full`, `uv run pytest` and a local Docker build. Test preparation with and without a polcal field, then prevalidate the resulting recipe in the separate Stimela controller. Never use real observations for these tests.
+
 ## Commit messages
 
 Pre-commit enforces [conventional commits](https://www.conventionalcommits.org/) from this allowlist:

@@ -1,0 +1,34 @@
+# Project <PROJECT_ID>
+
+This is a Stokes I starter for a new reduction. It contains editable examples, not approved calibration settings. No command in this package runs calibration.
+
+## Prepare on the control machine
+
+1. Install Python 3.11+ and uv. Run `uv sync --locked --extra full`, `uv run pytest` and, in a Git checkout, `uv run pre-commit install`. Python 3.10 supports CLI and container dispatch.
+2. Edit `project.yml`. Quote each observing block ID. Use the actual field selectors, instrument, band and zero-based reference antenna. Omit polcal or leave it null if absent. A polcal field is split and backed up only.
+3. Copy `site.example.yml` to `site.yml`. Select a block and a new attempt. Supply absolute worker paths including reviewed QuartiCal sky models for both calibrators, the raw MS, the workspace and native tool environments.
+4. Review all six files in `recipes/stages/`, the flagger and `recipes/reduction.yml`. Only then set `reviewed: true` and run `uv run <CLI_COMMAND> prepare` in this directory. Check the printed order and generated settings. The command records a snapshot under `runs/<block>/<attempt>/` and refuses to reuse it. It cannot check remote files or grant approval to execute.
+
+## Review the example reduction
+
+The split uses DATA. Check the parallel hands, SIGMA_SPECTRUM and field selections on a copy before proceeding. Save as_split on every role before flagging. The example only flags invalid values on the primary. Choose and review any additional masks and save fresh flag versions before every write.
+
+The starting parsets assume known calibrator models on one flux scale, a time-independent diagonal bandpass B on the primary and per-scan complex G on the secondary. Transfer applies both with zero solve iterations. Review delay requirements, interpolation, solver intervals, beam treatment and imaging settings against the instrument. This profile has no automatic delay conversion or polarisation calibration.
+
+Inspect the first image, deconvolution and restoration on CORRECTED_DATA_1GC with WEIGHT_SPECTRUM_1GC. Degrid the accepted component model to MODEL_1GC and save flags before the phase-only self-calibration. Image again using the SC1 column pair and its own DataTree. Each deconvolution budget is **additional** iterations. Never resume a preserved DataTree in place.
+
+## Validate on a worker
+
+Install the cab definitions in a separate controller environment using `uv venv --python 3.11 controller` and `uv pip install --python controller/bin/python -r recipes/controller.txt`. Install the full imaging software at the pinned revision and a compatible QuartiCal in their respective worker environments. Verify the executables, package revisions, available CASA and tricolour images, model files, antenna index and column support. Record them in the wiki. The project image runs preparation only.
+
+Copy the whole attempt folder to the worker. Create **fresh** ms, images and gains directories beneath the printed worker path. In the copied attempt directory, with the controller activated, prevalidate one step at a time in the printed order.
+
+```sh
+stimela -b native run -d recipe.yml reduction -s split-primary
+```
+
+All steps are skipped unless selected. Inspect each dry run and obtain approval for every QuartiCal parset before executing it. A dry run does not test real data or prove a calibration is correct. Preserve parent products, record results in [the wiki](wiki/index.md) and list durable products in products.yml.
+
+## Package and container
+
+The project includes its own hip-cargo CLI, core, generated cab, tests, CI and Dockerfile. Build locally with `docker build -t <IMAGE> .`. To prepare in Docker from the project directory, use `<CLI_COMMAND> prepare --backend docker`. No registry upload, repository creation or CI publishing is performed. Review visibility and licensing before sharing observation metadata or the resolved worker paths.

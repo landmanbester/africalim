@@ -1,0 +1,7 @@
+# Project <PROJECT_ID>
+
+Read wiki/index.md and wiki/status.md first. Keep results on the relevant page and add a dated link to wiki/log.md.
+Preserve raw data and every earlier attempt. Show each resolved QuartiCal parset to the observer and wait for explicit approval before execution.
+Back up flags before any write. Use new flag versions, paired data and weight columns, gain paths and image prefixes.
+Keep credentials, site.yml and bulk data private. Record retained products in products.yml.
+Edit CLI sources and regenerate cabs through pre-commit. Run uv run pytest before committing.

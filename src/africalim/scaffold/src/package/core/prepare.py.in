@@ -1,0 +1,158 @@
+"""Turn reviewed inputs into an isolated, explicitly selected Stimela run."""
+
+import re
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import yaml
+
+
+def _read(path: Path, **tokens: str) -> dict:
+    text = path.read_text(encoding="utf-8")
+    for key, value in tokens.items():
+        text = text.replace(key, value)
+    data = yaml.safe_load(text)
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a mapping in {path}")
+    return data
+
+
+def _text(values: dict, key: str) -> str:
+    value = values.get(key)
+    if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r") or value.startswith("="):
+        raise ValueError(f"Supply a literal string for {key}")
+    return value
+
+
+def _label(values: dict, key: str) -> str:
+    value = _text(values, key)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", value):
+        raise ValueError(f"Invalid {key}: {value}")
+    return value
+
+
+def _worker_path(site: dict, key: str) -> Path:
+    path = Path(_text(site, key))
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"Use an absolute worker path for {key}")
+    return path
+
+
+def _steps(roles: list[str]) -> dict:
+    stages = Path("recipes/stages")
+    steps = {}
+    for role in roles:
+        for name, step in _read(stages / "setup.yml", ROLE=role).items():
+            steps[f"{name}-{role}"] = step
+    for stage in ("primary", "secondary", "target", "imaging", "selfcal", "reimage"):
+        if stage in ("imaging", "reimage"):
+            label = "1GC" if stage == "imaging" else "SC1"
+            batch = _read(stages / "imaging.yml", ROUND=label)
+        else:
+            batch = _read(stages / f"{stage}.yml")
+        for name, step in batch.items():
+            key = f"{name}-sc1" if stage == "reimage" else name
+            if key in steps:
+                raise ValueError(f"Duplicate step {key}")
+            if "backend" not in step:
+                venv = "qc-venv" if step["cab"] == "quartical" else "pfb-venv"
+                step["backend"] = {"select": "native", "native": {"virtual_env": f"=recipe.{venv}"}}
+            steps[key] = step
+    for step in steps.values():
+        step["skip"] = True  # Each write must be explicitly selected.
+    return steps
+
+
+def _check_chain(steps: dict) -> None:
+    gains = set()
+    flags = set()
+    for name, step in steps.items():
+        params = step["params"]
+        if step["cab"] == "casa.flagman.save":
+            backup = params["ms"], params["versionname"]
+            if backup in flags:
+                raise ValueError(f"Duplicate flag backup {backup}")
+            flags.add(backup)
+        if step["cab"] == "tricolour" and (params["ms"], "as_split") not in flags:
+            raise ValueError(f"{name} needs a flag backup before flagging")
+        if step["cab"] == "quartical":
+            if params.get("output.flags") and (params["input_ms.path"], "before_sc1") not in flags:
+                raise ValueError(f"{name} needs a fresh backup before writing flags")
+            for key, path in params.items():
+                if key.endswith(".load_from") and path not in gains:
+                    raise ValueError(f"{name} requires missing gain {path}")
+            gains.update(f"{params['output.gain_directory']}/{term}" for term in params["solver.terms"])
+    written = {"DATA", "WEIGHT_SPECTRUM", "SIGMA_SPECTRUM", "FLAG"}
+    for source, image in (("1gc-target-transfer", "image-target"), ("selfcal-target", "image-target-sc1")):
+        columns = steps[source]["params"]["output.columns"]
+        if written.intersection(columns) or len(set(columns)) != 2:
+            raise ValueError(f"{source} needs two fresh columns")
+        written.update(columns)
+        inputs = steps[image]["params"]
+        if columns != [inputs["data-column"], inputs["weight-column"]]:
+            raise ValueError(f"{image} does not use the data and weights produced by {source}")
+        for sibling in ("deconv", "restore"):
+            if inputs["output-filename"] != steps[image.replace("image", sibling)]["params"]["output-filename"]:
+                raise ValueError(f"{sibling} must use the DataTree produced by {image}")
+    first = steps["deconv-target"]["params"]
+    model = steps["degrid-target"]["params"]
+    if model["mds"] != f"{first['output-filename']}_I_{first['suffix']}.mds":
+        raise ValueError("Degridding requires the first image's component model")
+    if model["model-column"] != steps["selfcal-target"]["params"]["input_model.recipe"]:
+        raise ValueError("Self-calibration requires the degridded model column")
+    if first["output-filename"] == steps["image-target-sc1"]["params"]["output-filename"]:
+        raise ValueError("Re-imaging needs a fresh DataTree")
+
+
+def prepare() -> None:
+    """Validate reviewed inputs and prepare a Stokes I recipe without executing it."""
+    project = _read(Path("project.yml"))
+    site = _read(Path("site.yml"))
+    if project.get("profile") != "stokes-i" or project.get("project-id") != "<PROJECT_ID>":
+        raise ValueError("Wrong project or profile")
+    if site.get("reviewed") is not True:
+        raise ValueError("Review the block, worker paths and parsets before setting reviewed: true in site.yml")
+    block_id = _label(site, "block-id")
+    attempt = _label(site, "attempt")
+    matches = [block for block in project["blocks"] if _label(block, "id") == block_id]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one block with id {block_id}")
+    block = matches[0]
+    for key in ("instrument", "band"):
+        _text(block, key)
+    if type(block.get("ref-ant")) is not int or block["ref-ant"] < 0:
+        raise ValueError("Supply a zero-based ref-ant index")
+    fields = block["fields"]
+    roles = ["primary", "secondary", "target"]
+    if fields.get("polcal") is not None:
+        roles.append("polcal")
+
+    work = _worker_path(site, "workdir") / block_id / attempt
+    recipe = _read(Path("recipes/reduction.yml"))
+    inputs = recipe["inputs"]
+    for role in roles:
+        inputs[role] = {"dtype": "str", "default": _text(fields, role)}
+    inputs["ref-ant"] = {"dtype": "int", "default": block["ref-ant"]}
+    for key in ("raw-ms", "primary-model", "secondary-model", "pfb-venv", "qc-venv"):
+        inputs[key] = {"dtype": "str", "default": str(_worker_path(site, key))}
+    inputs["raw-ms"].update(dtype="MS", writable=False)
+    for key, folder in (("msdir", "ms"), ("qcdir", "gains"), ("imgdir", "images")):
+        inputs[key] = {"dtype": "str", "default": str(work / folder)}
+    recipe["steps"] = _steps(roles)
+    _check_chain(recipe["steps"])
+    document = {**_read(Path("recipes/lib.yml")), "reduction": recipe}
+
+    target = Path("runs") / block_id / attempt
+    if target.exists() or target.is_symlink() or target.parent.is_symlink() or Path("runs").is_symlink():
+        raise ValueError(f"Choose a new attempt under runs/. Refusing {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        root = Path(tmp) / "snapshot"
+        shutil.copytree("recipes/flagging", root / "flagging")
+        (root / "recipe.yml").write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+        (root / "block.yml").write_text(yaml.safe_dump(block, sort_keys=False), encoding="utf-8")
+        root.rename(target)
+    print(f"Prepared {target}/recipe.yml. Create fresh ms, gains and images directories under {work} on the worker.")
+    print("Review and dry-run individual steps in order:")
+    print("\n".join(recipe["steps"]))

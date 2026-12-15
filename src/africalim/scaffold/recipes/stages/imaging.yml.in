@@ -1,0 +1,33 @@
+# Expanded for the first image and again after self-calibration.
+image-target:
+  cab: imager
+  params:
+    ms: ['{recipe.msdir}/target.ms']
+    output-filename: '{recipe.imgdir}/target_ROUND'
+    data-column: CORRECTED_DATA_ROUND
+    weight-column: WEIGHT_SPECTRUM_ROUND
+    product: I
+    field-of-view: =recipe.field-of-view
+    channels-per-image: =recipe.channels-per-image
+    keep-scratch: true
+    overwrite: false
+    fits-output-folder: '{recipe.imgdir}/fits_ROUND'
+    log-directory: '{recipe.imgdir}/logs_image_ROUND'
+deconv-target:
+  cab: deconv
+  params:
+    output-filename: '{recipe.imgdir}/target_ROUND'
+    product: I
+    suffix: main
+    minor-cycle: sara
+    niter: =recipe.target-deconv-niter
+    fits-output-folder: '{recipe.imgdir}/fits_ROUND'
+    log-directory: '{recipe.imgdir}/logs_deconv_ROUND'
+restore-target:
+  cab: restore
+  params:
+    output-filename: '{recipe.imgdir}/target_ROUND'
+    suffix: main
+    outputs: kK
+    fits-output-folder: '{recipe.imgdir}/fits_ROUND'
+    log-directory: '{recipe.imgdir}/logs_restore_ROUND'
