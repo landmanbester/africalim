@@ -6,7 +6,7 @@ This module owns the single entry point through which the CLI invokes a
 :class:`~africalim.utils.logger.InteractionRecord` row, and surface the
 :class:`pydantic_ai.agent.AgentRunResult` to the caller.
 
-Architectural invariant (see ``CLAUDE.md`` and
+Architectural invariant (see ``AGENTS.md`` and
 ``plans/initialise_africalim.md`` §1): interaction logging happens here,
 never in agents themselves. Agents stay focused on their domain logic;
 the harness handles persistence, cost estimation, error capture, and

@@ -3,7 +3,7 @@
 These tests use ``pydantic_ai.models.test.TestModel`` exclusively so the
 suite never reaches a real LLM. The runner is async at its core, so all
 tests except the sync-wrapper smoke test are marked
-``@pytest.mark.asyncio``; the harness CLAUDE.md guarantees pytest-asyncio
+``@pytest.mark.asyncio``; the harness AGENTS.md guarantees pytest-asyncio
 runs in ``Mode.STRICT`` so a missing marker would surface as a clear
 warning rather than a silent skip.
 """
