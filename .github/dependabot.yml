@@ -1,43 +1,49 @@
 version: 2
+
+# Policy: Dependabot opens a PR only for a security advisory. Every ecosystem
+# has `open-pull-requests-limit: 0`, and version bumps are done by hand.
+#
+# `open-pull-requests-limit: 0` disables *version* updates for an ecosystem.
+# Security updates are unaffected by it — they come from the repository's
+# "Dependabot security updates" setting (which must be on) and fire when an
+# advisory is published, so they ignore both the limit and the `schedule`.
+# These entries still shape them: commit prefix and grouping.
+#
+# Do NOT express this with `allow: dependency-type: "direct"` instead: `allow`
+# filters security updates too, and transitive packages are exactly where most
+# real advisories land. The limit is the clean lever.
+#
+# There is no `docker` entry: Dependabot has no security updates for Docker, so
+# at limit 0 it would do nothing. The Dockerfile's uv stage is bumped by hand.
 updates:
-  # Monitor Python dependencies
-  - package-ecosystem: "pip"
+  # Python dependencies (uv ecosystem keeps uv.lock in sync, unlike pip)
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-    open-pull-requests-limit: 5
-    reviewers:
-      - "landmanbester"
+      interval: "monthly" # required, but unused while the limit is 0
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "deps"
       prefix-development: "deps-dev"
     groups:
-      development-dependencies:
-        dependency-type: "development"
-        patterns:
-          - "pytest*"
-          - "ruff*"
-          - "coverage*"
-      production-dependencies:
-        dependency-type: "production"
+      # A multi-advisory week arrives as a single PR
+      python-security:
+        applies-to: security-updates
         patterns:
           - "*"
 
-  # Monitor GitHub Actions
+  # GitHub Actions. Pins only move by hand: GitHub retires old action majors
+  # (and their Node runtimes) on its own schedule, announced as deprecation
+  # warnings in the workflow logs, so bump them when those appear.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-    open-pull-requests-limit: 3
-    reviewers:
-      - "landmanbester"
+      interval: "monthly" # required, but unused while the limit is 0
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "ci"
     groups:
-      github-actions:
+      github-actions-security:
+        applies-to: security-updates
         patterns:
           - "*"

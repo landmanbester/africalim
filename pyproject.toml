@@ -16,18 +16,22 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "hip-cargo>=0.2.1",
+    "hip-cargo~=0.5.0",
     "typer>=0.12.0",
-    "pydantic>=2.0",
-    "pydantic-ai>=1.90,<2",
-    "platformdirs>=4.0",
-    "tomli>=2.0; python_version < '3.11'",
-    "tomli-w>=1.0",
-    "gitpython>=3.1",
-    "rich>=13.0",
 ]
 
 [project.optional-dependencies]
+# Python 3.10 supports CLI and container dispatch only.
+full = [
+    "pydantic>=2.0; python_version >= '3.11'",
+    "pydantic-ai>=1.90,<3; python_version >= '3.11'",
+    # These provider extras live on the underlying package in both 1.x and 2.x.
+    "pydantic-ai-slim[cohere,groq,mistral,openrouter]; python_version >= '3.11'",
+    "platformdirs>=4.0; python_version >= '3.11'",
+    "tomli-w>=1.0; python_version >= '3.11'",
+    "gitpython>=3.1; python_version >= '3.11'",
+    "rich>=13.0; python_version >= '3.11'",
+]
 review = [
     # Reserved for the v0.2.0 Streamlit review app.
 ]
@@ -43,7 +47,7 @@ africalim = "africalim.cli:app"
 [build-system]
 # NOTE: This uv_build constraint is intentionally aligned with hip-cargo's own pyproject.toml.
 # If you bump uv_build in hip-cargo, update this template constraint to match.
-requires = ["uv_build>=0.8.3,<0.12.0"]
+requires = ["uv_build>=0.8.3,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
@@ -81,14 +85,14 @@ markers = [
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "pytest-cov>=5.0.0",
+    {include-group = "test"},
     "ruff>=0.13.0",
     "tbump>=6.11.0",
     "pre-commit>=4.0.0",
 ]
 test = [
+    # Run the same test command on every CI Python. On 3.10 this installs only the CLI.
+    "africalim[full]",
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "pytest-cov>=5.0.0",

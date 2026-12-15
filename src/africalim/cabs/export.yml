@@ -11,6 +11,8 @@ cabs:
         info:
           JSONL output file (stdout if omitted).
         dtype: Optional[File]
+        path_policies:
+          write_parent: true
       consent:
         info:
           'Consent filter: opt_in (default), opt_out, unset, all.'

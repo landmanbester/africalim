@@ -8,6 +8,7 @@ another's state.
 from __future__ import annotations
 
 import pytest
+from pydantic_ai.models import infer_model
 
 from africalim.utils.models import (
     DEFAULT_MODEL_NAME,
@@ -59,6 +60,23 @@ def test_returns_provider_colon_model_string_format(monkeypatch: pytest.MonkeyPa
     assert isinstance(identifier, str)
     assert identifier == "openai:gpt-4o-mini"
     assert identifier.count(":") == 1
+
+
+def test_legacy_gemini_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_africalim_env(monkeypatch)
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    config = {"model": {"default_provider": "google-gla", "default_model": "gemini-2.5-flash"}}
+
+    assert build_model(user_config=config) == "google:gemini-2.5-flash"
+
+
+@pytest.mark.parametrize("provider", PROVIDER_ENV_VARS)
+def test_provider_can_be_loaded_offline(provider: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise provider resolution and SDK imports without making a model request."""
+    monkeypatch.setenv(PROVIDER_ENV_VARS[provider], "test-key")
+    model_name = "openai/gpt-4o-mini" if provider == "openrouter" else "test-model"
+
+    assert infer_model(build_model(provider, model_name)).model_name == model_name
 
 
 def test_explicit_args_win_over_env(monkeypatch: pytest.MonkeyPatch) -> None:

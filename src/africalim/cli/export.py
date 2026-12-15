@@ -1,10 +1,7 @@
-from pathlib import Path
-from typing import Annotated, Literal, NewType
+from typing import Annotated, Literal
 
 import typer
-from hip_cargo import StimelaMeta, parse_upath, stimela_cab
-
-File = NewType("File", Path)
+from hip_cargo import File, StimelaMeta, parse_upath, stimela_cab
 
 
 @stimela_cab(
@@ -17,6 +14,11 @@ def export(
         typer.Option(
             parser=parse_upath,
             help="JSONL output file (stdout if omitted).",
+        ),
+        StimelaMeta(
+            path_policies={
+                "write_parent": True,
+            },
         ),
     ] = None,
     consent: Annotated[
@@ -71,39 +73,32 @@ def export(
     """
     Export logged interactions as JSONL.
     """
+    params = dict(
+        output=output,
+        consent=consent,
+        agent=agent,
+        since=since,
+        until=until,
+        limit=limit,
+    )
+
     if backend == "native" or backend == "auto":
+        # Only a missing install falls back to the container, so only the
+        # imports and the pre-flight are guarded; the core call is not.
         try:
-            # Pre-flight must_exist for remote URIs before dispatching.
-            from hip_cargo.utils.runner import preflight_remote_must_exist  # noqa: E402
+            from hip_cargo.utils.runner import preflight  # noqa: E402
 
-            preflight_remote_must_exist(
-                export,
-                dict(
-                    output=output,
-                    consent=consent,
-                    agent=agent,
-                    since=since,
-                    until=until,
-                    limit=limit,
-                ),
-            )
-
-            # Lazy import the core implementation
+            # Check the extras this run needs and remote must_exist URIs before any work.
+            preflight(export, params)
             from africalim.core.export import export as export_core  # noqa: E402
-
-            # Call the core function with all parameters
-            export_core(
-                output=output,
-                consent=consent,
-                agent=agent,
-                since=since,
-                until=until,
-                limit=limit,
-            )
-            return
-        except ImportError:
-            if backend == "native":
+        except ImportError as exc:
+            # A failed import from this package is a bug, not a missing install.
+            if backend == "native" or (exc.name or "").split(".")[0] == "africalim":
                 raise
+            typer.echo(f"Cannot run natively ({exc!r}); falling back to a container.", err=True)
+        else:
+            export_core(**params)
+            return
 
     # Resolve container image from installed package metadata
     from hip_cargo.utils.config import get_container_image  # noqa: E402
@@ -115,14 +110,7 @@ def export(
 
     run_in_container(
         export,
-        dict(
-            output=output,
-            consent=consent,
-            agent=agent,
-            since=since,
-            until=until,
-            limit=limit,
-        ),
+        params,
         image=image,
         backend=backend,
         always_pull_images=always_pull_images,

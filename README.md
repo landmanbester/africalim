@@ -8,13 +8,29 @@ You bring your own API key (Anthropic, OpenAI, Gemini, OpenRouter, Groq — any 
 
 ## Quickstart
 
+For native execution, use Python 3.11 or newer and install the `full` extra.
+
 ```bash
-pip install africalim                                   # or uv add africalim
-export ANTHROPIC_API_KEY=sk-ant-...                     # or any other supported provider's key
-africalim janskie "what does the gridding step in pfb-imaging actually do?"
+pip install 'africalim[full]'
+export ANTHROPIC_API_KEY=sk-ant-...
+africalim janskie --question "What does the gridding step in pfb-imaging actually do?"
 ```
 
 The first run will prompt you about consent (see *Privacy*, below). The default model is `claude-sonnet-4-6`.
+
+### Lightweight install and containers
+
+`pip install africalim` installs the CLI and Stimela cabs with just hip-cargo and Typer as direct dependencies. Help works locally. Commands default to `--backend auto`, which uses native dependencies when available and otherwise dispatches to Apptainer, Singularity, Docker or Podman. Use `--backend native` to require local execution.
+
+Python 3.10 always gets the lightweight install, even with `[full]`. The container runs Python 3.11 with the full dependencies. For example, with Docker and an exported Anthropic key, pass its **name only** to the container.
+
+```bash
+pip install africalim
+africalim config path --backend docker
+HIP_CARGO_RUN_ARGS='--env ANTHROPIC_API_KEY' africalim janskie --backend docker --question "What is a visibility?"
+```
+
+Docker and Podman share africalim's config and data directories with the host and mount an existing `~/.cache/africalim/corpus` read-only. For repositories elsewhere, add a bind such as `-v /data/repos:/data/repos:ro` to `HIP_CARGO_RUN_ARGS`. hip-cargo also mounts the working directory read-write and prints the command, including the question, to stdout. Keep secrets out of command arguments and use `africalim export --output interactions.jsonl` for clean JSONL.
 
 ### Supported providers
 
@@ -28,12 +44,12 @@ Set the env var matching the provider you want to use:
 | OpenRouter  | `OPENROUTER_API_KEY`  |
 | Groq        | `GROQ_API_KEY`        |
 | Mistral     | `MISTRAL_API_KEY`     |
-| Cohere      | `COHERE_API_KEY`      |
+| Cohere      | `CO_API_KEY`          |
 
 Override the default per call:
 
 ```bash
-africalim janskie --provider openai --model gpt-4o-mini "..."
+africalim janskie --provider openai --model gpt-4o-mini --question "..."
 ```
 
 Or persistently, in `~/.config/africalim/config.toml`:
@@ -44,7 +60,7 @@ default_provider = "anthropic"
 default_model    = "claude-sonnet-4-6"
 ```
 
-(Edit via `africalim config set model.default_model claude-haiku-4-5`.)
+(Edit via `africalim config set --key model.default_model --value claude-haiku-4-5`.)
 
 ### Pointing at a corpus
 
@@ -103,16 +119,16 @@ africalim is privacy-by-default: the first run defaults to **opt out**. Opting i
 Change your mind at any time:
 
 ```bash
-africalim config set consent.status opt_in
-africalim config set consent.status opt_out
+africalim config set --key consent.status --value opt_in
+africalim config set --key consent.status --value opt_out
 ```
 
 ## CLI reference
 
 ```
-africalim janskie "<question>"     # ask a question
+africalim janskie --question "<question>"
 africalim config show              # print the user config
-africalim config set <key> <value> # update a config value (dotted key)
+africalim config set --key <key> --value <value>
 africalim config path              # print the path of the user config file
 africalim export [...]             # dump logged interactions as JSONL
 ```
@@ -140,9 +156,8 @@ See `plans/africalim_technical_spec.md` §8 for the full out-of-scope list and `
 ```bash
 git clone https://github.com/landmanbester/africalim
 cd africalim
-uv sync --group dev --group test
+uv sync --locked --extra full --python 3.11
 uv run pre-commit install
-uv run pre-commit install --hook-type commit-msg
 uv run pytest
 ```
 

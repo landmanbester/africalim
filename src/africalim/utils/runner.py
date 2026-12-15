@@ -35,6 +35,7 @@ import time
 import traceback
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
+from inspect import ismethod
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -160,14 +161,12 @@ def _extract_tool_traces(messages: list[Any]) -> list[dict[str, Any]]:
 
 
 def _safe_usage_tokens(result: Any) -> tuple[int | None, int | None]:
-    """Return ``(input_tokens, output_tokens)`` from ``result.usage()``.
-
-    Returns ``(None, None)`` when ``result.usage()`` raises or returns
-    ``None``. Pricing is honest: a missing token count must not be
-    treated as zero.
-    """
+    """Return input and output tokens, preserving missing counts as unknown."""
     try:
-        usage = result.usage()
+        usage = result.usage
+        # In 1.x this is a method. The 2.x property value is also callable, but deprecated.
+        if ismethod(usage):
+            usage = usage()
     except Exception:
         return (None, None)
     if usage is None:

@@ -1,3 +1,5 @@
+FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
+
 FROM python:3.11-slim
 
 # System dependencies required at runtime inside the container:
@@ -25,16 +27,18 @@ ENV GIT_PYTHON_REFRESH=quiet
 
 WORKDIR /app
 
-# Install uv for fast package installation
-COPY --from=ghcr.io/astral-sh/uv:0.9.8 /uv /usr/local/bin/uv
+COPY --from=uv /uv /usr/local/bin/uv
 
-# Copy package files
-COPY pyproject.toml README.md ./
+# Install the same native dependencies as CI, including the locked hip-cargo.
+COPY pyproject.toml uv.lock ./
+RUN uv export --locked --extra full --no-dev --no-emit-project --no-header -o /tmp/requirements.txt \
+    && uv pip install --system --no-cache -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+
+COPY README.md LICENSE ./
 COPY src/ src/
 
-# Install africalim. The base install pulls in everything janskie needs at
-# runtime; there is no `[full]` extra in v0.1.0.
-RUN uv pip install --system --no-cache .
+# Runtime dependencies were installed from the full extra above.
+RUN uv pip install --system --no-cache --no-deps .
 
-# Make CLI available
 CMD ["africalim", "--help"]
